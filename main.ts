@@ -1,42 +1,50 @@
-// One Line: The Funniest Excuse for Being Late to Work — make.fun entry program.
+// Late to Work Excuse — diplomatic incident, one line.
 //
-// Writes the one-line entry to $MAKEFUN_OUTPUT_DIR/entry.txt, defaulting
-// to /output where the grader collects it. The program validates its own
-// output (single line, character and word caps from the brief) before
-// writing, and refuses to emit anything that would break the rules, so
-// repeated runs produce byte-identical output.
+// The excuse blames a treaty the sleeper never signed. Before it
+// is filed as entry.txt it has to pass the usual one-liner rules:
+// non-empty, single line, 180 chars and 25 words at most.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// Alarm, blanket, and an uninvited narrator: the three parties
+// to the negotiation, in the order the excuse introduces them.
+const excuse =
+  "My alarm negotiated a peace treaty with my blanket, and I was not invited to the talks.";
 
-const ENTRY = "My alarm negotiated a peace treaty with my blanket, and I was not invited to the talks.";
-const MAX_CHARS = 140;
-const MAX_WORDS = 120;
+const MAX_CHARS_ALLOWED = 180;
+const MAX_WORDS_ALLOWED = 25;
 
-function normalize(text: string): string {
-  return text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/g, '').trim();
+function wordsOf(text: string): string[] {
+  return text.trim().split(/\s+/).filter((word) => word !== "");
 }
 
-function countWords(text: string): number {
-  return text.split(/\s+/).filter((w) => w.length > 0).length;
-}
-
-function validate(entry: string): void {
-  if (entry.length === 0) throw new Error('entry is empty');
-  if (entry.includes('\n')) throw new Error('entry must be one line');
-  if (entry.length > MAX_CHARS) {
-    throw new Error(`entry is ${entry.length} chars, over the ${MAX_CHARS} cap`);
+function checkExcuse(text: string): void {
+  if (text.trim() === "") throw new Error("excuse must not be empty");
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("excuse must be a single line");
   }
-  const words = countWords(entry);
-  if (words > MAX_WORDS) {
-    throw new Error(`entry is ${words} words, over the ${MAX_WORDS} cap`);
+  if (text.length > MAX_CHARS_ALLOWED) {
+    throw new Error(`excuse is ${text.length} chars (max ${MAX_CHARS_ALLOWED})`);
+  }
+  if (wordsOf(text).length > MAX_WORDS_ALLOWED) {
+    throw new Error(`excuse is ${wordsOf(text).length} words (max ${MAX_WORDS_ALLOWED})`);
   }
 }
 
-const entry = normalize(ENTRY);
-validate(entry);
+// Normalize spacing before filing, and make sure the treaty joke
+// keeps both of its parties: the alarm and the blanket.
+const filed = excuse.trim().replace(/\s+/g, " ");
+checkExcuse(filed);
+for (const party of ["alarm", "blanket"]) {
+  if (!filed.includes(party)) throw new Error(`excuse is missing the ${party}`);
+}
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, 'entry.txt'), `${entry}\n`, 'utf8');
-console.log(`wrote entry.txt: ${entry.length}/${MAX_CHARS} chars, ${countWords(entry)}/${MAX_WORDS} words`);
+// The runner supplies MAKEFUN_OUTPUT_DIR; without it, /output is
+// where the entry is filed, created on demand.
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(outputDir, { recursive: true });
+
+const entryFile = join(outputDir, "entry.txt");
+writeFileSync(entryFile, filed + "\n", "utf8");
+
+console.log(`excuse filed: ${filed.length} chars, ${wordsOf(filed).length} words`);
